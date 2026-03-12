@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Endless Runner</title>
+
+<style>
+body{
+    margin:0;
+    background:#222;
+    overflow:hidden;
+    font-family:Arial;
+}
+
+canvas{
+    background:#333;
+    display:block;
+    margin:auto;
+}
+
+#ui{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">Score: <span id="score">0</span></div>
+<canvas id="game" width="600" height="400"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game")
+const ctx = canvas.getContext("2d")
+const scoreEl = document.getElementById("score")
+
+let lanes = [150,300,450]
+let laneIndex = 1
+
+let player = {
+    x:lanes[laneIndex],
+    y:320,
+    width:40,
+    height:60,
+    vy:0,
+    jumping:false,
+    sliding:false
+}
+
+let gravity = 0.8
+let obstacles = []
+let speed = 5
+let score = 0
+let gameOver = false
+let paused = false
+
+document.addEventListener("keydown", e=>{
+
+    if(e.key==="p" || e.key==="P"){
+        paused = !paused
+        return
+    }
+
+    if(paused) return
+
+    if(e.key==="ArrowLeft" && laneIndex>0){
+        laneIndex--
+    }
+
+    if(e.key==="ArrowRight" && laneIndex<2){
+        laneIndex++
+    }
+
+    if(e.key==="ArrowUp" && !player.jumping){
+        player.vy = -15
+        player.jumping = true
+    }
+
+    if(e.key==="ArrowDown"){
+        player.sliding = true
+        setTimeout(()=>player.sliding=false,500)
+    }
+
+})
+
+function spawnObstacle(){
+
+    if(paused || gameOver) return
+
+    let lane = Math.floor(Math.random()*3)
+
+    obstacles.push({
+        lane:lane,
+        x:lanes[lane],
+        y:-40,
+        width:40,
+        height:40
+    })
+
+}
+
+setInterval(spawnObstacle,1200)
+
+function update(){
+
+    if(gameOver || paused) return
+
+    player.x = lanes[laneIndex]
+
+    player.y += player.vy
+    player.vy += gravity
+
+    if(player.y >= 320){
+        player.y = 320
+        player.vy = 0
+        player.jumping = false
+    }
+
+    obstacles.forEach(o=>{
+        o.y += speed
+    })
+
+    obstacles.forEach(o=>{
+
+        if(
+            o.x < player.x + player.width &&
+            o.x + o.width > player.x &&
+            o.y < player.y + player.height &&
+            o.y + o.height > player.y
+        ){
+            gameOver = true
+            alert("Game Over! Score: " + score)
+            location.reload()
+        }
+
+    })
+
+    obstacles = obstacles.filter(o=>o.y < canvas.height + 50)
+
+    score += 1
+    scoreEl.textContent = score
+
+    speed += 0.0005
+}
+
+function draw(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+
+    ctx.fillStyle="#555"
+    ctx.fillRect(100,0,400,400)
+
+    ctx.strokeStyle="#777"
+    ctx.lineWidth=4
+    ctx.beginPath()
+    ctx.moveTo(250,0)
+    ctx.lineTo(250,400)
+    ctx.moveTo(350,0)
+    ctx.lineTo(350,400)
+    ctx.stroke()
+
+    ctx.fillStyle="#00aaff"
+    if(player.sliding){
+        ctx.fillRect(player.x-20,player.y+30,40,30)
+    }else{
+        ctx.fillRect(player.x-20,player.y,40,60)
+    }
+
+    ctx.fillStyle="red"
+    obstacles.forEach(o=>{
+        ctx.fillRect(o.x-20,o.y,o.width,o.height)
+    })
+
+    if(paused){
+        ctx.fillStyle="white"
+        ctx.font="40px Arial"
+        ctx.textAlign="center"
+        ctx.fillText("PAUSED",canvas.width/2,200)
+    }
+
+}
+
+function gameLoop(){
+
+    update()
+    draw()
+    requestAnimationFrame(gameLoop)
+
+}
+
+gameLoop()
+
+</script>
+
+</body>
+</html>
